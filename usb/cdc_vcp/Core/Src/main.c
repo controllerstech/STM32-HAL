@@ -23,7 +23,6 @@
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
 #include "usbd_cdc_if.h"
-#include "string.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -60,6 +59,8 @@ extern uint8_t  recvDone;
 extern uint32_t recvLen;
 extern uint8_t  recvBuf[64];
 
+#include "stdio.h"
+int testNum = 1234;
 int _write(int file, char *ptr, int len)
 {
     uint32_t start = HAL_GetTick();
@@ -72,8 +73,6 @@ int _write(int file, char *ptr, int len)
 
     return len;
 }
-
-int testNum = 1234;
 /* USER CODE END 0 */
 
 /**
@@ -114,38 +113,49 @@ int main(void)
   /* USER CODE BEGIN WHILE */
   while (1)
   {
-    /* USER CODE END WHILE */
+	  /* USER CODE END WHILE */
 
-    /* USER CODE BEGIN 3 */
-
-	  if (recvDone)
-	  {
-	    recvDone = 0;
-	    uint32_t len = recvLen;
-
-	    /* Remove a trailing CR or LF added by the terminal */
-	    while ((len > 0) && ((recvBuf[len - 1] == '\r') || (recvBuf[len - 1] == '\n')))
-	    {
-	      len--;
-	    }
-
-	    if ((len == 2) && (memcmp(recvBuf, "ON", 2) == 0))
-	    {
-	      HAL_GPIO_WritePin(GPIOB, GPIO_PIN_2, GPIO_PIN_SET);
-	      CDC_Transmit_FS((uint8_t *)"LED Turned ON\r\n", 15);
-	    }
-	    else if ((len == 3) && (memcmp(recvBuf, "OFF", 3) == 0))
-	    {
-	      HAL_GPIO_WritePin(GPIOB, GPIO_PIN_2, GPIO_PIN_RESET);
-	      CDC_Transmit_FS((uint8_t *)"LED Turned OFF\r\n", 16);
-	    }
-	  }
-
-//	  CDC_Transmit_FS((uint8_t *)"Hello World\n", 12);
-//	  HAL_Delay(1000);
+	  /* USER CODE BEGIN 3 */
+	  //	    CDC_Transmit_FS((uint8_t *)"Hello World\r\n", 13);
+	  //	    HAL_Delay(1000);
 
 	  printf("Printing via printf() %d\r\n", testNum);
 	  HAL_Delay(1000);
+
+	  /* Use the following if the terminal can send the entire command at once ("ON" or "OFF") */
+	  if (recvDone)
+	  {
+		  recvDone = 0;
+
+		  if (strncmp((char*)recvBuf, "ON\r\n", recvLen) == 0)
+		  {
+			  memset(recvBuf, '\0', recvLen);
+			  HAL_GPIO_WritePin(GPIOB, GPIO_PIN_2, GPIO_PIN_SET);
+			  CDC_Transmit_FS((uint8_t *)"LED Turned ON\r\n", 15);
+		  }
+		  else if (strncmp((char*)recvBuf, "OFF\r\n", recvLen) == 0)
+		  {
+			  memset(recvBuf, '\0', recvLen);
+			  HAL_GPIO_WritePin(GPIOB, GPIO_PIN_2, GPIO_PIN_RESET);
+			  CDC_Transmit_FS((uint8_t *)"LED Turned OFF\r\n", 16);
+		  }
+	  }
+
+	  /* Use the following if the terminal sends data in realtime (1 char at a time) */
+//	    if (recvDone)
+//	    {
+//	        recvDone = 0;
+//
+//	        if (strcmp((char *)recvBuf, "ON") == 0)
+//	        {
+//	            HAL_GPIO_WritePin(GPIOB, GPIO_PIN_2, GPIO_PIN_SET);
+//	        }
+//	        else if (strcmp((char *)recvBuf, "OFF") == 0)
+//	        {
+//	            HAL_GPIO_WritePin(GPIOB, GPIO_PIN_2, GPIO_PIN_RESET);
+//	        }
+//	    }
+
   }
   /* USER CODE END 3 */
 }
@@ -162,7 +172,7 @@ void SystemClock_Config(void)
   /** Configure the main internal regulator output voltage
   */
   __HAL_RCC_PWR_CLK_ENABLE();
-  __HAL_PWR_VOLTAGESCALING_CONFIG(PWR_REGULATOR_VOLTAGE_SCALE1);
+  __HAL_PWR_VOLTAGESCALING_CONFIG(PWR_REGULATOR_VOLTAGE_SCALE3);
 
   /** Initializes the RCC Oscillators according to the specified parameters
   * in the RCC_OscInitTypeDef structure.
@@ -172,18 +182,11 @@ void SystemClock_Config(void)
   RCC_OscInitStruct.PLL.PLLState = RCC_PLL_ON;
   RCC_OscInitStruct.PLL.PLLSource = RCC_PLLSOURCE_HSE;
   RCC_OscInitStruct.PLL.PLLM = 4;
-  RCC_OscInitStruct.PLL.PLLN = 180;
+  RCC_OscInitStruct.PLL.PLLN = 72;
   RCC_OscInitStruct.PLL.PLLP = RCC_PLLP_DIV2;
-  RCC_OscInitStruct.PLL.PLLQ = 7;
+  RCC_OscInitStruct.PLL.PLLQ = 3;
   RCC_OscInitStruct.PLL.PLLR = 2;
   if (HAL_RCC_OscConfig(&RCC_OscInitStruct) != HAL_OK)
-  {
-    Error_Handler();
-  }
-
-  /** Activate the Over-Drive mode
-  */
-  if (HAL_PWREx_EnableOverDrive() != HAL_OK)
   {
     Error_Handler();
   }
@@ -194,10 +197,10 @@ void SystemClock_Config(void)
                               |RCC_CLOCKTYPE_PCLK1|RCC_CLOCKTYPE_PCLK2;
   RCC_ClkInitStruct.SYSCLKSource = RCC_SYSCLKSOURCE_PLLCLK;
   RCC_ClkInitStruct.AHBCLKDivider = RCC_SYSCLK_DIV1;
-  RCC_ClkInitStruct.APB1CLKDivider = RCC_HCLK_DIV4;
-  RCC_ClkInitStruct.APB2CLKDivider = RCC_HCLK_DIV2;
+  RCC_ClkInitStruct.APB1CLKDivider = RCC_HCLK_DIV2;
+  RCC_ClkInitStruct.APB2CLKDivider = RCC_HCLK_DIV1;
 
-  if (HAL_RCC_ClockConfig(&RCC_ClkInitStruct, FLASH_LATENCY_5) != HAL_OK)
+  if (HAL_RCC_ClockConfig(&RCC_ClkInitStruct, FLASH_LATENCY_2) != HAL_OK)
   {
     Error_Handler();
   }

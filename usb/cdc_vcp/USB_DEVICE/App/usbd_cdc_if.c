@@ -97,6 +97,7 @@ uint8_t UserTxBufferFS[APP_TX_DATA_SIZE];
 uint8_t  recvDone = 0;
 uint32_t recvLen  = 0;
 uint8_t  recvBuf[64];
+uint32_t rxIndex = 0;
 /* USER CODE END PRIVATE_VARIABLES */
 
 /**
@@ -263,6 +264,7 @@ static int8_t CDC_Control_FS(uint8_t cmd, uint8_t* pbuf, uint16_t length)
 static int8_t CDC_Receive_FS(uint8_t* Buf, uint32_t *Len)
 {
   /* USER CODE BEGIN 6 */
+	/* Use the following if the terminal can send the entire command at once ("ON" or "OFF") */
 	  if (*Len <= sizeof(recvBuf))
 	  {
 	    memcpy(recvBuf, Buf, *Len);
@@ -270,9 +272,31 @@ static int8_t CDC_Receive_FS(uint8_t* Buf, uint32_t *Len)
 	    recvDone = 1;
 	  }
 
+	  /* Use the following if the terminal sends data in realtime (1 char at a time) */
+//	    for (uint32_t i = 0; i < *Len; i++)
+//	    {
+//	    	if ((Buf[i] != '\r') || (Buf[i] != '\n'))
+//	    	{
+//		        if (Buf[i] == '^')  // use ^ as terminating character
+//		        {
+//		            recvBuf[rxIndex] = '\0';
+//		            recvDone = 1;
+//		            rxIndex = 0;
+//		            break;
+//		        }
+//
+//		        if (rxIndex < sizeof(recvBuf) - 1)
+//		        {
+//		            recvBuf[rxIndex++] = Buf[i];
+//		        }
+//	    	}
+//
+//	    }
+
 	  USBD_CDC_SetRxBuffer(&hUsbDeviceFS, &Buf[0]);
 	  USBD_CDC_ReceivePacket(&hUsbDeviceFS);
 	  return (USBD_OK);
+  return (USBD_OK);
   /* USER CODE END 6 */
 }
 
